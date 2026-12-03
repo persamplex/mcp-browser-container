@@ -1,0 +1,44 @@
+services:
+  browser:
+    build:
+      context: .
+      args:
+        UBUNTU_MIRROR: ${UBUNTU_MIRROR:-}
+    init: true
+    restart: unless-stopped
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    shm_size: 384m
+    mem_limit: 1g
+    ports:
+      - "127.0.0.1:8933:8933"
+    environment:
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:?Generate a random token in .env}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:8933}
+      BROWSER_PROXY: ${BROWSER_PROXY:-}
+      MAX_SESSIONS: ${MAX_SESSIONS:-1}
+    volumes:
+      - profiles:/profiles
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8933/mcp',{method:'POST',headers:{Authorization:'Bearer '+process.env.MCP_AUTH_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'ping'})}).then(r=>{if(!r.ok)process.exit(1);return r.json()}).then(j=>{if(j.error||!j.result)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  profiles:
+  caddy_data:
+  caddy_config:
