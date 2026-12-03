@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+profiles/
+*.log
+*.pem
+*.key
+node_modules/
