@@ -1,0 +1,10 @@
+{$PUBLIC_DOMAIN} {
+    header Referrer-Policy no-referrer
+    @browser path /browser-control/* /browser-files/*
+    handle @browser {
+        reverse_proxy browser:8933
+    }
+    handle {
+        respond "Not found" 404
+    }
+}
